@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Directorio de Gerentes y Administradores</title>
+    
+    <!-- Tailwind CSS para los estilos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons para los íconos -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Estilo para asegurar que la fuente se vea bien */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Forzamos a la tabla a usar un layout fijo para respetar los anchos de columna */
+        .table-fixed {
+            table-layout: fixed;
+        }
+        /* Evitar que el texto muy largo rompa el diseño */
+        .break-word {
+            word-break: break-all;
+        }
+        /* Animación para entrada suave de los elementos al filtrar */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <!-- Pantalla de Carga (Splash Screen) -->
+    <div id="splash-screen" class="fixed inset-0 bg-gray-50 z-[10000] flex flex-col items-center justify-center transition-opacity duration-700">
+        <img 
+            src="https://i.postimg.cc/W4NtbVLL/l-OGO-NEGRO.png" 
+            alt="Cargando Directorio..." 
+            class="h-28 w-auto object-contain animate-pulse mb-8"
+            onerror="this.onerror=null;this.src='https://placehold.co/120x80/e0e0e0/333?text=Logo';"
+        >
+        <div class="flex space-x-2">
+            <div class="w-3 h-3 bg-gray-400 rounded-full animate-bounce" style="animation-delay: -0.3s"></div>
+            <div class="w-3 h-3 bg-gray-500 rounded-full animate-bounce" style="animation-delay: -0.15s"></div>
+            <div class="w-3 h-3 bg-gray-600 rounded-full animate-bounce"></div>
+        </div>
+        <p class="mt-5 text-xs font-bold text-gray-500 tracking-[0.2em]">CARGANDO DIRECTORIO...</p>
+    </div>
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="mb-8 flex flex-col items-center text-center">
+            <!-- Imagen del logo con fallback en caso de error -->
+            <img 
+                src="https://i.postimg.cc/W4NtbVLL/l-OGO-NEGRO.png" 
+                alt="Logo Fibra Plus" 
+                class="h-20 w-auto object-contain mb-4"
+                onerror="this.onerror=null;this.src='https://placehold.co/120x80/e0e0e0/333?text=Logo';"
+            >
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">DIRECTORIO DE GERENTES Y ADMINISTRADORES</h1>
+                <p class="text-gray-600 mt-1">ENCUENTRA Y GESTIONA LA INFORMACIÓN DE LOS INMUEBLES DE LA FIBRA.</p>
+            </div>
+            
+            <!-- Botones de Acción -->
+            <div class="mt-4 print:hidden flex flex-wrap justify-center gap-3">
+                <button onclick="exportToCSV()" class="flex items-center px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition shadow-sm focus:ring-2 focus:ring-green-500">
+                    <i data-lucide="download" class="w-4 h-4 mr-2"></i> EXPORTAR A EXCEL (CSV)
+                </button>
+            </div>
+        </header>
+
+        <!-- Controles de Búsqueda y Filtros -->
+        <div class="bg-white p-4 rounded-lg shadow-sm mb-6 border border-gray-200">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <!-- Barra de Búsqueda -->
+                <div class="relative sm:col-span-2 lg:col-span-5">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
+                    </div>
+                    <input
+                        type="text"
+                        id="searchInput"
+                        placeholder="BUSCAR POR CUALQUIER CAMPO..."
+                        class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition uppercase"
+                    />
+                </div>
+                <!-- Filtro de Compañía -->
+                <div class="lg:col-span-1 relative dropdown-container">
+                    <button class="dropdown-btn w-full flex items-center justify-between py-2 px-3 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-sm text-left shadow-sm">
+                        <span id="companiaBtnText" class="truncate block text-gray-700">TODAS LAS COMPAÑÍAS</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 pointer-events-none flex-shrink-0 ml-2"></i>
+                    </button>
+                    <div id="companiaPanel" class="dropdown-panel hidden absolute z-50 mt-1 w-full bg-white shadow-xl border border-gray-200 max-h-60 rounded-lg py-1 text-sm overflow-auto"></div>
+                </div>
+                <!-- Filtro de Gerente o Administrador -->
+                <div class="lg:col-span-1 relative dropdown-container">
+                    <button class="dropdown-btn w-full flex items-center justify-between py-2 px-3 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-sm text-left shadow-sm">
+                        <span id="managerAdminBtnText" class="truncate block text-gray-700">TODAS LAS PERSONAS</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 pointer-events-none flex-shrink-0 ml-2"></i>
+                    </button>
+                    <div id="managerAdminPanel" class="dropdown-panel hidden absolute z-50 mt-1 w-full bg-white shadow-xl border border-gray-200 max-h-60 rounded-lg py-1 text-sm overflow-auto"></div>
+                </div>
+                <!-- Filtro de Sector -->
+                <div class="lg:col-span-1 relative dropdown-container">
+                    <button class="dropdown-btn w-full flex items-center justify-between py-2 px-3 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-sm text-left shadow-sm">
+                        <span id="sectorBtnText" class="truncate block text-gray-700">TODOS LOS SECTORES</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 pointer-events-none flex-shrink-0 ml-2"></i>
+                    </button>
+                    <div id="sectorPanel" class="dropdown-panel hidden absolute z-50 mt-1 w-full bg-white shadow-xl border border-gray-200 max-h-60 rounded-lg py-1 text-sm overflow-auto"></div>
+                </div>
+                <!-- Filtro de Localización -->
+                <div class="lg:col-span-1 relative dropdown-container">
+                    <button class="dropdown-btn w-full flex items-center justify-between py-2 px-3 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-sm text-left shadow-sm">
+                        <span id="locBtnText" class="truncate block text-gray-700">TODAS LAS UBICACIONES</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 pointer-events-none flex-shrink-0 ml-2"></i>
+                    </button>
+                    <div id="locPanel" class="dropdown-panel hidden absolute z-50 mt-1 w-full bg-white shadow-xl border border-gray-200 max-h-60 rounded-lg py-1 text-sm overflow-auto"></div>
+                </div>
+                 <!-- Filtro de Proyecto -->
+                 <div class="lg:col-span-1 relative dropdown-container">
+                    <button class="dropdown-btn w-full flex items-center justify-between py-2 px-3 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-sm text-left shadow-sm">
+                        <span id="proyectoBtnText" class="truncate block text-gray-700">TODOS LOS PROYECTOS</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 pointer-events-none flex-shrink-0 ml-2"></i>
+                    </button>
+                    <div id="proyectoPanel" class="dropdown-panel hidden absolute z-50 mt-1 w-full bg-white shadow-xl border border-gray-200 max-h-60 rounded-lg py-1 text-sm overflow-auto"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenedor para mensajes de carga o no resultados -->
+        <div id="no-results-message" class="text-center py-10 text-gray-500 hidden">NO SE ENCONTRARON PROPIEDADES QUE COINCIDAN CON LOS FILTROS.</div>
+
+        <!-- Tabla de Resultados (Visible en pantallas grandes) -->
+        <div class="hidden md:block bg-white shadow-md rounded-lg overflow-x-auto border border-gray-200">
+            <table class="w-full text-sm text-left text-gray-600 table-fixed">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-100 border-b border-gray-200">
+                    <tr>
+                        <th scope="col" class="px-3 py-4 w-[22%] font-semibold">INMUEBLE / PROYECTO</th>
+                        <th scope="col" class="px-3 py-4 w-[24%] font-semibold">ADMINISTRADOR</th>
+                        <th scope="col" class="px-3 py-4 w-[24%] font-semibold">GERENTE DE PORTAFOLIO</th>
+                        <th scope="col" class="px-3 py-4 w-[30%] font-semibold">DIRECCIÓN</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    <!-- Filas de la tabla se generarán con JS -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Vista de Tarjetas (Visible en pantallas pequeñas) -->
+        <div class="md:hidden grid grid-cols-1 gap-4" id="cards-container">
+            <!-- Tarjetas se generarán con JS -->
+        </div>
+    </div>
+
+    <!-- Notificación Toast para cuando se copie al portapapeles -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-gray-900 text-white px-5 py-3 rounded-lg shadow-2xl opacity-0 transition-opacity duration-300 pointer-events-none z-[9999] flex items-center font-medium text-sm">
+        <i data-lucide="info" class="w-5 h-5 mr-2 text-blue-400"></i>
+        <span id="toast-message">MENSAJE</span>
+    </div>
+
+    <script>
+        // --- Datos Completos ---
+        const propiedadesData = [
+         {
+            id: 1,
+            inmueble: 'PLAZA LA PILITA',
+            noInmueble: '0030',
+            proyecto: 'HD-PI-100',
+            sector: 'COMERCIAL',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'CARMEN ENGUILO',
+            correo: 'CARMEN.ENGUILO@NGESTION.MX',
+            telefono: '55 8017 9525',
+            oficina: 'N/A',
+            direccion: 'AV. HACIENDA LA QUEMADA #500 NORTE, COL. BARRIO SAN MATEO, METEPEC, EDOMEX. C.P. 52140',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 2,
+            inmueble: 'TORRE PREMIER',
+            noInmueble: '0047',
+            proyecto: 'FP-TP-100',
+            sector: 'OFICINAS',
+            localizacion: 'TABASCO',
+            compania: 'FIBRA PLUS',
+            administrador: 'MARIA GUADALUPE LOPEZ',
+            correo: 'MARIA.LOPEZ@NGESTION.MX',
+            telefono: '993 373 5056',
+            oficina: 'N/A',
+            direccion: 'PROLONGACION P. USUMACINTA S/N COL. FRACCIONAMIENTO PUERTA DE HIERRO CENTRO TABASCO C.P. 86039',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 3,
+            inmueble: 'DOWN TOWN SANTA FE',
+            noInmueble: '0042',
+            proyecto: 'HD-SF-200',
+            sector: 'OFICINAS',
+            localizacion: 'CDMX',
+            compania: 'FIBRA HD',
+            administrador: 'NANCY CASTILLO',
+            correo: 'ASISTENTE@NGESTION.MX',
+            telefono: '722 519 9784',
+            oficina: 'N/A',
+            direccion: 'AV. SANTA FE 428, SANTA FE, ALCALDIA, CUAJIMALPA DE MORELOS, C.P. 05300 CDMX',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 4,
+            inmueble: 'CORPORATIVO PERIFERICO SUR 3395',
+            noInmueble: '0037',
+            proyecto: 'HD-PS-200',
+            sector: 'OFICINAS',
+            localizacion: 'CDMX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'BLVD. ADOLFO RUIZ CORTINES 3395, AMPLIACION FUENTES DEL PEDREGAL, TLALPAN, CDMX C.P. 14110',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 5,
+            inmueble: 'PLAZA VIA SAN JUAN',
+            noInmueble: '0032',
+            proyecto: 'HD-SJ-100',
+            sector: 'COMERCIAL',
+            localizacion: 'CDMX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ANGEL RODRIGUEZ',
+            correo: 'MIGUEL.RODRIGUEZ@NGESTION.MX',
+            telefono: '55 1653 3925',
+            oficina: 'N/A',
+            direccion: 'CALZADA IGNACIO ZARAGOZA 1577, TEPALCATES, IZTAPALAPA, CDMX C.P.09210',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 6,
+            inmueble: 'LA MEXICANA',
+            noInmueble: '0072',
+            proyecto: 'AV-LA MEXICANA',
+            sector: 'ESTACIONAMIENTO',
+            localizacion: 'CDMX',
+            compania: 'AVALON',
+            administrador: 'NANCY CASTILLO',
+            correo: 'ASISTENTE@NGESTION.MX',
+            telefono: '722 519 9784',
+            oficina: 'N/A',
+            direccion: 'AV. SANTA FE 498, LOMAS DE SANTA FE, CUAJIMALPA DE MORELOS, CDMX 05348',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 7,
+            inmueble: 'SANTA FE SHOPS',
+            noInmueble: '0056',
+            proyecto: 'AV-SH-100',
+            sector: 'COMERCIAL',
+            localizacion: 'CDMX',
+            compania: 'AVALON',
+            administrador: 'NANCY CASTILLO',
+            correo: 'ASISTENTE@NGESTION.MX',
+            telefono: '722 519 9784',
+            oficina: 'N/A',
+            direccion: 'PASEO DE LOS ARQUITECTOS 488 LOMAS DE SANTA FE, CUAJIMALPA DE MORELOS, CDMX 05349',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 8,
+            inmueble: 'MASARYK',
+            noInmueble: '0057',
+            proyecto: 'AV-MS-100',
+            sector: 'COMERCIAL',
+            localizacion: 'CDMX',
+            compania: 'AVALON',
+            administrador: 'NANCY CASTILLO',
+            correo: 'ASISTENTE@NGESTION.MX',
+            telefono: '722 519 9784',
+            oficina: 'N/A',
+            direccion: 'AV. PRESIDENTE MASARYK 203 POLANCO MIGUEL HIDALGO CDMX C.P. 11560',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 9,
+            inmueble: 'ALDHEA SALINA CRUZ',
+            noInmueble: '0045',
+            proyecto: 'FP-SC-100',
+            sector: 'COMERCIAL',
+            localizacion: 'OAXACA',
+            compania: 'FIBRA PLUS',
+            administrador: 'ANTONIO DE JESUS LOPEZ',
+            correo: 'ADMSALINACRUZ@NGESTION.MX',
+            telefono: '55 4340 6105',
+            oficina: 'N/A',
+            direccion: 'CARRETERA TRANSISTMICA COLONIA AVIACION SALINA CRUZ OAXACA C.P. 70610',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 10,
+            inmueble: 'PLAZA LOMAS VERDES',
+            noInmueble: '0002',
+            proyecto: 'HD-LV-100',
+            sector: 'COMERCIAL',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'BLANCA SILVA',
+            correo: 'BLANCA.SILVA@NGESTION.MX',
+            telefono: '55 8017 9532',
+            oficina: 'N/A',
+            direccion: 'AV. SANTA MARIA #13, COL. SANTA CRUZ ACATLAN, NAUCALPAN DE JUAREZ, EDOMEX. C.P.53150',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 11,
+            inmueble: 'CORPORATIVO PERIFERICO NORTE (ARBOLEDAS)',
+            noInmueble: '0040',
+            proyecto: 'HD-PN-500',
+            sector: 'OFICINAS',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'BLANCA SILVA',
+            correo: 'BLANCA.SILVA@NGESTION.MX',
+            telefono: '55 8017 9532',
+            oficina: 'N/A',
+            direccion: 'CARRETERA MEXICO-QUERETARO 3069-C COL. SAN ANDRES ATENCO, TLALNEPANTLA DE BAZ, C.P. 54030',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 12,
+            inmueble: 'PLAZA LOS CORALES',
+            noInmueble: '0017',
+            proyecto: 'HD-CO-100',
+            sector: 'COMERCIAL',
+            localizacion: 'VERACRUZ',
+            compania: 'FIBRA HD',
+            administrador: 'RICARDO LOPEZ',
+            correo: 'RICARDO.LOPEZ@NGESTION.MX',
+            telefono: '55 4339 6116',
+            oficina: 'N/A',
+            direccion: 'AV. RAFAEL CUERVO NO.385 ANTERIOR 248, PLAYA LINDA, VERACRUZ, C.P. 91810',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 13,
+            inmueble: 'LAS AMERICAS',
+            noInmueble: '0062',
+            proyecto: 'AV-XA-100',
+            sector: 'COMERCIAL',
+            localizacion: 'XALAPA',
+            compania: 'AVALON',
+            administrador: 'RICARDO LOPEZ',
+            correo: 'RICARDO.LOPEZ@NGESTION.MX',
+            telefono: '55 4339 6116',
+            oficina: 'N/A',
+            direccion: 'CARRETERA FEDERAL XALAPA - VERACRUZ KM 2.5 INTERIOR COL. PASTORESA XALAPA ENRIQUEZ VERACRUZ C.P. 91198',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 14,
+            inmueble: 'TORRE INSIGNIA',
+            noInmueble: '0074',
+            proyecto: 'AV-TI-200',
+            sector: 'OFICINAS',
+            localizacion: 'TAMAULIPAS',
+            compania: 'AVALON',
+            administrador: 'ROMAN RENTERIA',
+            correo: 'ROMAN.RENTERIA@NGESTION.MX',
+            telefono: '833 105 7141',
+            oficina: 'N/A',
+            direccion: 'PROLONGACION FAJA DE ORO #409 NUEVO AEROPUERTO TAMPICO, TAMAULIPAS C.P. 89337',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 15,
+            inmueble: 'PLAZA CHIMALHUACAN',
+            noInmueble: '0031',
+            proyecto: 'HD-CH-100',
+            sector: 'COMERCIAL',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'SANDRA SANCHEZ',
+            correo: 'SANDRA.SANCHEZ@NGESTION.MX',
+            telefono: '55 4145 1114',
+            oficina: 'N/A',
+            direccion: 'AV. NEZAHUALCOYOTL S/N ENTRE FRANCISCO I. MADERO Y PRIMAVERA COL. SANTA MARIA NATIVITAS, CHIMALHUACAN EDOMEX. C.P. 56335',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 17,
+            inmueble: 'LOCALES Y OFICINAS SAN PEDRO DE LOS PINOS',
+            noInmueble: '0073',
+            proyecto: 'AV-SP-200',
+            sector: 'OFICINAS',
+            localizacion: 'CDMX',
+            compania: 'AVALON',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'CALLE 4,  48 A, SAN PEDRO DE LOS PINOS, BENITO JUAREZ, CDMX, C.P. 03800.',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 18,
+            inmueble: 'BOSQUES DE LAS LOMAS (DURAZNOS)',
+            noInmueble: '0035',
+            proyecto: 'HD-BL-200',
+            sector: 'OFICINAS',
+            localizacion: 'CDMX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'CALLE BOSQUES DE DURAZNOS #75, BOSQUES DE LAS LOMAS, MIGUEL HIDALGO, CDMX C.P.11700',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 19,
+            inmueble: 'CORPORATIVO BOSQUE REAL',
+            noInmueble: '0025',
+            proyecto: 'HD-BR-200',
+            sector: 'OFICINAS',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'BLANCA SILVA',
+            correo: 'BLANCA.SILVA@NGESTION.MX',
+            telefono: '55 8017 9532',
+            oficina: 'N/A',
+            direccion: 'BLVD. BOSQUE REAL N°1B-2,MZ III, LT 1B, CONJUNTO URBANO, BOSQUE REAL, HUIXQUILUCAN, EDOMEX. C.P.52774',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 20,
+            inmueble: 'ESPACIO CONDESA',
+            noInmueble: '0046',
+            proyecto: 'FP-EC-100',
+            sector: 'COMERCIAL',
+            localizacion: 'CDMX',
+            compania: 'FIBRA PLUS',
+            administrador: 'MARLEEM MENDOZA VIVAR',
+            correo: 'MARLEEM.MENDOZA@NGESTION.MX',
+            telefono: '55 4820 9412',
+            oficina: 'N/A',
+            direccion: 'AV. BENJAMIN FRANKLIN 15, HIPODROMO CONDESA, CUAUHTEMOC, C.P. 06170 CIUDAD DE MEXICO, CDMX',
+            gerentePortafolio: 'MARLEEM MENDOZA VIVAR',
+            correoGerente: 'MARLEEN.MENDOZA@NGESTION.MX',
+            telefonoGerente: '55 4820 9412'
+          },
+          {
+            id: 21,
+            inmueble: 'PLAZA PENINSULA',
+            noInmueble: '0029',
+            proyecto: 'HD-PE-100',
+            sector: 'COMERCIAL',
+            localizacion: 'BAJA CALIFORNIA SUR',
+            compania: 'FIBRA HD',
+            administrador: 'ADRIANA SALDIVAR',
+            correo: 'ADRIANA.SALDIVAR@NGESTION.MX',
+            telefono: '624 191 3258',
+            oficina: 'N/A',
+            direccion: 'CARRETERA TRANSPENINSULAR KM 29.5 LA JOYA DE LOS CABOS, LOS CABOS, BAJA CALIFORNIA SUR, C.P.23405',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 22,
+            inmueble: 'SUZUKI LA PAZ',
+            noInmueble: '0034',
+            proyecto: 'HD-SU-100',
+            sector: 'COMERCIAL',
+            localizacion: 'BAJA CALIFORNIA SUR',
+            compania: 'FIBRA HD',
+            administrador: 'ADRIANA SALDIVAR',
+            correo: 'ADRIANA.SALDIVAR@NGESTION.MX',
+            telefono: '624 191 3258',
+            oficina: 'N/A',
+            direccion: 'CARRETERA TRANSPENINSULAR KM 29.5 LA JOYA DE LOS CABOS, LOS CABOS, BAJA CALIFORNIA SUR, C.P.23405',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 23,
+            inmueble: 'TORRE GARZA SADA',
+            noInmueble: '0016',
+            proyecto: 'HD-GZ-200',
+            sector: 'OFICINAS',
+            localizacion: 'AGUASCALIENTES',
+            compania: 'FIBRA HD',
+            administrador: 'ALEIDA NATALIA MAYEN',
+            correo: 'ALEIDA.MAYEN@NGESTION.MX',
+            telefono: '55 7902 1056',
+            oficina: 'N/A',
+            direccion: 'AV. EUGENIO GARZA SADA 124F, CONDOMINIO LA PLAZUELA, AGUASCALIENTES, AGS. C.P.20329',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 24,
+            inmueble: 'PLAZA CARMEN CENTER',
+            noInmueble: '0001',
+            proyecto: 'HD-CC-100',
+            sector: 'COMERCIAL',
+            localizacion: 'CAMPECHE',
+            compania: 'FIBRA HD',
+            administrador: 'ALICIA CHAVARRIA',
+            correo: 'ALICIA.CHAVARRIA@NGESTION.MX',
+            telefono: '938 379 4492',
+            oficina: 'N/A',
+            direccion: 'AV. ISLA DE TRIS NO. 1, AEROPUERTO, CIUDAD DEL CARMEN, CAMPECHE, C.P.24119',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 25,
+            inmueble: 'INSTITUTO PROFESIONAL EN TERAPIAS Y HUMANIDADES',
+            noInmueble: '0021',
+            proyecto: 'HD-IE-700',
+            sector: 'EDUCATIVO',
+            localizacion: 'PUEBLA',
+            compania: 'FIBRA HD',
+            administrador: 'ALICIA CHAVARRIA',
+            correo: 'ALICIA.CHAVARRIA@NGESTION.MX',
+            telefono: '938 379 4492',
+            oficina: 'N/A',
+            direccion: 'PERIFERICO ECOLOGICO NO.4 ESQ.24 SAN FRANCISCO TOTIMEHUACAN, PUEBLA DE ZARAGOZA C.P. 72595',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 26,
+            inmueble: 'COLEGIO MEXICO NUEVO LA CALMA III',
+            noInmueble: '0041',
+            proyecto: 'HD-QU-700',
+            sector: 'EDUCATIVO',
+            localizacion: 'QUERETARO',
+            compania: 'FIBRA HD',
+            administrador: 'ALICIA CHAVARRIA',
+            correo: 'ALICIA.CHAVARRIA@NGESTION.MX',
+            telefono: '938 379 4492',
+            oficina: 'N/A',
+            direccion: 'PASEO DEL MARQUES DE LA VILLA DEL VILLAR DEL AGUILA S/N FRACCIONAMIENTO CENTRO SUR QUERETARO C.P.76090',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 27,
+            inmueble: 'COLEGIO MEXICO NUEVO LA CALMA II',
+            noInmueble: '0013',
+            proyecto: 'HD-LC-700',
+            sector: 'EDUCATIVO',
+            localizacion: 'JALISCO',
+            compania: 'FIBRA HD',
+            administrador: 'ALICIA CHAVARRIA',
+            correo: 'ALICIA.CHAVARRIA@NGESTION.MX',
+            telefono: '938 379 4492',
+            oficina: 'N/A',
+            direccion: 'CALLE MONTEMORELOS 3403, RINCONADA DE LA CALMA, ZAPOPAN, JALISCO, C.P. 45070',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 28,
+            inmueble: 'CELTIC INTERNATIONAL SCHOOL DE MEXICO, S.C. (1)',
+            noInmueble: '0010',
+            proyecto: 'HD-C1-700',
+            sector: 'EDUCATIVO',
+            localizacion: 'QUERETARO',
+            compania: 'FIBRA HD',
+            administrador: 'ALICIA CHAVARRIA',
+            correo: 'ALICIA.CHAVARRIA@NGESTION.MX',
+            telefono: '938 379 4492',
+            oficina: 'N/A',
+            direccion: 'LIBRAMIENTO  SUR-PONIENTE KM.4200 LOS OLVERA, CORREGIDORA QUERETARO C.P.76902',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 29,
+            inmueble: 'CELTIC INTERNATIONAL SCHOOL DE MEXICO, S.C. (2)',
+            noInmueble: '0024',
+            proyecto: 'HD-C2-700',
+            sector: 'EDUCATIVO',
+            localizacion: 'QUERETARO',
+            compania: 'FIBRA HD',
+            administrador: 'ALICIA CHAVARRIA',
+            correo: 'ALICIA.CHAVARRIA@NGESTION.MX',
+            telefono: '938 379 4492',
+            oficina: 'N/A',
+            direccion: 'CAMINO REAL NO.19 LOS OLVERA, CORREGIDORA QUERETARO, C.P.76902',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 30,
+            inmueble: 'ANDARES MOTUS',
+            noInmueble: '0006',
+            proyecto: 'HD-NG-700',
+            sector: 'EDUCATIVO',
+            localizacion: 'NOGALES',
+            compania: 'FIBRA HD',
+            administrador: 'ALICIA CHAVARRIA',
+            correo: 'ALICIA.CHAVARRIA@NGESTION.MX',
+            telefono: '938 379 4492',
+            oficina: 'N/A',
+            direccion: 'AVE. DEL OBRERO, CALZADA. INDUSTRIAL 10 NUEVO NOGALES HEROICA NOGALES SONORA C.P. 84094',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 31,
+            inmueble: 'GALERIAS DEL RIO LA PIEDAD',
+            noInmueble: '0060',
+            proyecto: 'AV-GR-100',
+            sector: 'COMERCIAL',
+            localizacion: 'MICHOACAN',
+            compania: 'AVALON',
+            administrador: 'ANGEL JUAREZ',
+            correo: 'ADMIN.LAPIEDAD@NMSCAPITAL.MX',
+            telefono: '352 501 6951',
+            oficina: 'N/A',
+            direccion: 'BLVD. JUAN PABLO II, NO.901, MEXICO, LA PIEDAD, MICHOACAN, C.P. 59340',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 32,
+            inmueble: 'PLAZA SKY CUMBRES',
+            noInmueble: '0018',
+            proyecto: 'HD-SC-100',
+            sector: 'OFICINAS',
+            localizacion: 'QUINTANA ROO',
+            compania: 'FIBRA HD',
+            administrador: 'LUIS ALBERTO RODRIGUEZ',
+            correo: 'ADMONSKYCUMBRES@NGESTION.MX',
+            telefono: '55 4142 3563',
+            oficina: 'N/A',
+            direccion: 'SM310, MZ.109, LT.1 BLVD. CUMBRES, ESQUINA BLVD. LUIS DONALDO COLOSIO COL. CUMBRES/SM310 BENITO JUAREZ CANCUN  C.P. 77560',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 33,
+            inmueble: 'PLAZA LA CANTERA',
+            noInmueble: '0023',
+            proyecto: 'HD-CA-100',
+            sector: 'COMERCIAL',
+            localizacion: 'NAYARIT',
+            compania: 'FIBRA HD',
+            administrador: 'DANIELA LANGARICA',
+            correo: 'DANIELA.LANGARICA@NGESTION.MX',
+            telefono: '55 1068 4097',
+            oficina: 'N/A',
+            direccion: 'AV. AGUAMILPA #1060, FRACCIONAMIENTO VISTAS DE LA CANTERA, TEPIC, NAYARIT C.P. 63173',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 34,
+            inmueble: 'LA JOYA SILAO',
+            noInmueble: '0059',
+            proyecto: 'AV-LJ-100',
+            sector: 'COMERCIAL',
+            localizacion: 'GUANAJUATO',
+            compania: 'AVALON',
+            administrador: 'ERNESTO SORIANO',
+            correo: 'ESORIANO@LAJOYASILAO.COM.MX',
+            telefono: '462 105 1720',
+            oficina: 'N/A',
+            direccion: 'SILAO LB, C.P. 36130 SILAO DE LA VICTORIA, GUANAJUATO.',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 35,
+            inmueble: 'PLAZA CATAVIÑA',
+            noInmueble: '0007',
+            proyecto: 'HD-CV-100',
+            sector: 'COMERCIAL',
+            localizacion: 'BAJA CALIFORNIA',
+            compania: 'FIBRA HD',
+            administrador: 'FABIOLA RODRIGUEZ',
+            correo: 'FABIOLA.RODRIGUEZ@NGESTION.MX',
+            telefono: '55 4339 6088',
+            oficina: 'N/A',
+            direccion: 'CALZADA CETYS #1800 ESQ. BLVD. GOMEZ MORIN, COL. RIVERA, MEXICALI, BC, C.P.21240',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 36,
+            inmueble: 'GALERIAS METROPOLITAN AUTLAN',
+            noInmueble: '0044',
+            proyecto: 'FP-AU-100',
+            sector: 'COMERCIAL',
+            localizacion: 'JALISCO',
+            compania: 'FIBRA PLUS',
+            administrador: 'ADDALI BENITEZ',
+            correo: 'ADMON.AUTLAN@FIBRAPLUS.MX',
+            telefono: '317 100 8136',
+            oficina: 'N/A',
+            direccion: 'PROLONGACION MATAMOROS 755, COL. CENTRO AUTLAN DE NAVARRO, JALISCO, C.P. 48900',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 37,
+            inmueble: 'PLAZA PUNTO LOS MOCHIS',
+            noInmueble: '0011',
+            proyecto: 'HD-MO-100',
+            sector: 'COMERCIAL',
+            localizacion: 'SINALOA',
+            compania: 'FIBRA HD',
+            administrador: 'LUIS VERDUGO',
+            correo: 'LUIS.VERDUGO@NGESTION.MX',
+            telefono: '55 4339 6108',
+            oficina: 'N/A',
+            direccion: 'BLVD. ANTONIO ROSALES 985 SUR, COL. CENTRO, AHOME, SINALOA, C.P. 81200',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 38,
+            inmueble: 'PASEO SAN FRANCISCO',
+            noInmueble: '0061',
+            proyecto: 'AV-SF-100',
+            sector: 'COMERCIAL',
+            localizacion: 'GUANAJUATO',
+            compania: 'AVALON',
+            administrador: 'MINERVA SANTA CRUZ',
+            correo: 'ADMON.SANFRANCISCO@NMSCAPITAL.MX',
+            telefono: '476 747 5662',
+            oficina: 'N/A',
+            direccion: 'BLVD. JUVENTINO ROSAS NO. 500, COL. CENTRO SAN FRANCISCO DEL RINCON, GUANAJUATO, C.P. 36322',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 40,
+            inmueble: 'PLAZA CHAPULTEPEC 480',
+            noInmueble: '0003',
+            proyecto: 'HD-PC-100',
+            sector: 'COMERCIAL',
+            localizacion: 'JALISCO',
+            compania: 'FIBRA HD',
+            administrador: 'JORGE DE LA TORRE',
+            correo: 'PUNTOCHAPULTEPEC@NGESTION.MX',
+            telefono: '33 2834 8402',
+            oficina: 'N/A',
+            direccion: 'AV. CHAPULTEPEC SUR 480, COL AMERICANA, AMERICANA, C.P. 44160 GUADALAJARA, JALISCO',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 41,
+            inmueble: 'TORRE ARCOS',
+            noInmueble: '0053',
+            proyecto: 'FP-TA-200',
+            sector: 'OFICINAS',
+            localizacion: 'JALISCO',
+            compania: 'FIBRA PLUS',
+            administrador: 'NORMA MARTINEZ',
+            correo: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefono: '331 848 4811',
+            oficina: 'N/A',
+            direccion: 'AV. CIRCUNVALACION/AGUSTIN YAÑEZ 2692, COL. ARCOS VALLARTA, GUADALAJARA, JALISCO, C.P. 44130',
+            gerentePortafolio: 'NORMA MARTINEZ',
+            correoGerente: 'NMARTINEZ@NMSCAPITAL.MX',
+            telefonoGerente: '331 848 4811'
+          },
+          {
+            id: 42,
+            inmueble: 'CHICHIMECO',
+            noInmueble: '0014',
+            proyecto: 'HD-CS-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'AGUASCALIENTES',
+            compania: 'FIBRA HD',
+            administrador: 'ALEIDA NATALIA MAYEN',
+            correo: 'ALEIDA.MAYEN@NGESTION.MX',
+            telefono: '55 7902 1056',
+            oficina: 'N/A',
+            direccion: 'AV. MAQUILADORA 144, PARQUE INDUSTRIAL CHICHIMECO, JESUS MARIA AGUASCALIENTES, C.P. 20916',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 43,
+            inmueble: 'INDUSTRIAL VILLAHERMOSA',
+            noInmueble: '0028',
+            proyecto: 'HD-VH-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'TABASCO',
+            compania: 'FIBRA HD',
+            administrador: 'ALICIA CHAVARRIA',
+            correo: 'ALICIA.CHAVARRIA@NGESTION.MX',
+            telefono: '938 379 4492',
+            oficina: 'N/A',
+            direccion: 'CALLE OXIGENO ESQ. CALLE NITROGENO 201, PI CIUDAD INDUSTRIAL II, CIUDAD INDUSTRIAL CENTRO, TABASCO, C.P. 86280.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 44,
+            inmueble: 'BURGER KING GUASAVE',
+            noInmueble: '0020',
+            proyecto: 'HD-BK-GS-100',
+            sector: 'COMERCIAL',
+            localizacion: 'SINALOA',
+            compania: 'FIBRA HD',
+            administrador: 'FABIOLA RODRIGUEZ',
+            correo: 'FABIOLA.RODRIGUEZ@NGESTION.MX',
+            telefono: '55 4339 6088',
+            oficina: 'N/A',
+            direccion: 'PASEO MIGUEL LEYSON 535, COL. MANUEL AVILA CAMACHO, GUASAVE, SINALOA, C.P. 81020',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 45,
+            inmueble: 'BURGER KING SAN LUIS',
+            noInmueble: '0020',
+            proyecto: 'HD-BK-SL-100',
+            sector: 'COMERCIAL',
+            localizacion: 'SONORA',
+            compania: 'FIBRA HD',
+            administrador: 'FABIOLA RODRIGUEZ',
+            correo: 'FABIOLA.RODRIGUEZ@NGESTION.MX',
+            telefono: '55 4339 6088',
+            oficina: 'N/A',
+            direccion: 'AV. OBREGON 1906-A ESQ. CALLE 20, COL. RESIDENCIAS SAN LUIS RIO COLORADO, SONORA, C.P. 83448',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 46,
+            inmueble: 'BURGER KING TIJUANA',
+            noInmueble: '0020',
+            proyecto: 'HD-BK-TJ-100',
+            sector: 'COMERCIAL',
+            localizacion: 'BAJA CALIFORNIA',
+            compania: 'FIBRA HD',
+            administrador: 'FABIOLA RODRIGUEZ',
+            correo: 'FABIOLA.RODRIGUEZ@NGESTION.MX',
+            telefono: '55 4339 6088',
+            oficina: 'N/A',
+            direccion: 'BLVD. CUCAPAH 21246, LT.091, MZ.104, COL. JARDIN DORADO DE LA PRESA ABELARDO, TIJUANA, BAJA CALIFORNIA, C.P.22200',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 47,
+            inmueble: 'BURGER KING GUAYMAS',
+            noInmueble: '0020',
+            proyecto: 'HD-BK-GY-100',
+            sector: 'COMERCIAL',
+            localizacion: 'SONORA',
+            compania: 'FIBRA HD',
+            administrador: 'FABIOLA RODRIGUEZ',
+            correo: 'FABIOLA.RODRIGUEZ@NGESTION.MX',
+            telefono: '55 4339 6088',
+            oficina: 'N/A',
+            direccion: 'CALZADO AGUSTIN GARCIA LOPEZ #1240, COL. LAS VILLAS, GUAYMAS, SONORA, C.P. 85427',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 48,
+            inmueble: 'ABC IRAPUATO SAN ROQUE',
+            noInmueble: '0066',
+            proyecto: 'AV-AB-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'GUANAJUATO',
+            compania: 'AVALON',
+            administrador: 'JUAN MANUEL MATIAS',
+            correo: 'JUAN.MATIAS@AVALONPROPERTIES.MX',
+            telefono: '56 1992 2045',
+            oficina: 'N/A',
+            direccion: 'CALLEJON SAN ROQUE 787, SAN ROQUE, IRAPUATO, GUANAJUATO, C.P. 36580',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 49,
+            inmueble: 'APOLO IRAPUATO',
+            noInmueble: '0065',
+            proyecto: 'AV-AI-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'GUANAJUATO',
+            compania: 'AVALON',
+            administrador: 'JUAN MANUEL MATIAS',
+            correo: 'JUAN.MATIAS@AVALONPROPERTIES.MX',
+            telefono: '56 1992 2045',
+            oficina: 'N/A',
+            direccion: 'LIBRAMIENTO  LEON-QUERETARO KM 4.6 MALVAS, IRAPUATO, GUANAJUATO, C.P. 36547',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 50,
+            inmueble: 'APOLO SILAO',
+            noInmueble: '0064',
+            proyecto: 'AV-SI-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'GUANAJUATO',
+            compania: 'AVALON',
+            administrador: 'JUAN MANUEL MATIAS',
+            correo: 'JUAN.MATIAS@AVALONPROPERTIES.MX',
+            telefono: '56 1992 2045',
+            oficina: 'N/A',
+            direccion: 'SILAO-LEON KM.152, PARQUE INDUSTRIAL APOLO SILAO, SILAO DE LA VICTORIA, GUANAJUATO, C.P.36100',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 51,
+            inmueble: 'APOLO NAVE ACAMBARO',
+            noInmueble: '0063',
+            proyecto: 'AV-AC-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'GUANAJUATO',
+            compania: 'AVALON',
+            administrador: 'JUAN MANUEL MATIAS',
+            correo: 'JUAN.MATIAS@AVALONPROPERTIES.MX',
+            telefono: '56 1992 2045',
+            oficina: 'N/A',
+            direccion: 'CARRETERA ACAMBARO-JERECUARO KM.01 LOMA BONITA ACAMBARO, GUANAJUATO, C.P. 38610',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 52,
+            inmueble: 'NAVE SALTILLO GT PLASTICS',
+            noInmueble: '0052',
+            proyecto: 'FP-SA-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'COAHUILA',
+            compania: 'FIBRA PLUS',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'PERIFERICO LUIS ECHEVERRIA 1280, COL. LA SALLE, SALTILLO, COAHUILA, C.P. 25240',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 53,
+            inmueble: 'NAVE INDUSTRIAL (YAZAKI)',
+            noInmueble: '0027',
+            proyecto: 'HD-DU-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'DURANGO',
+            compania: 'FIBRA HD',
+            administrador: 'LUIS VERDUGO',
+            correo: 'LUIS.VERDUGO@NGESTION.MX',
+            telefono: '55 4339 6108',
+            oficina: 'N/A',
+            direccion: 'CALLE ORO 107, FRACC. CIUDAD INDUSTRIAL, DURANGO, DURANDO C.P. 34208',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 54,
+            inmueble: 'OCOYOACAC',
+            noInmueble: '0067',
+            proyecto: 'AV-OC-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'EDOMEX',
+            compania: 'AVALON',
+            administrador: 'MARTHA ONTIVEROS',
+            correo: 'MARTHA.ONTIVEROS@NMSCAPITAL.MX',
+            telefono: '722 158 4109',
+            oficina: 'N/A',
+            direccion: 'CALLE ARIES S/N SAN ANTONIO EL LLANITO, OCOYOACAC, EDOMEX, C.P. 52740',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 55,
+            inmueble: 'OLAB TLALPAN',
+            noInmueble: '0039',
+            proyecto: 'HD-OT-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'CDMX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'CALZ. DE TLALPAN #1251 Y 1252, COL. PORTALES, C.P. 03300, BENITO JUAREZ, CIUDAD DE MEXICO.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 56,
+            inmueble: 'OLAB SATELITE',
+            noInmueble: '0039',
+            proyecto: 'HD-OS-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'BLVD. MANUEL AVILA CAMACHO #2220, COL. CD. SATELITE, C.P. 53100, NAUCALPAN DE JUAREZ, ESTADO DE MEXICO.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 57,
+            inmueble: 'OLAB NEZAHUALCOYOTL',
+            noInmueble: '0039',
+            proyecto: 'HD-ON-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'AV. ADOLFO LOPEZ MATEOS #313, COL. EVOLUCION, C.P. 57700, NEZAHUALCOYOTL, ESTADO DE MEXICO.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 58,
+            inmueble: 'OLAB LINDAVISTA / MONTEVIDEO',
+            noInmueble: '0039',
+            proyecto: 'HD-OM-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'CDMX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'AV. MONTEVIDEO #437, COL. LINDAVISTA, C.P. 07300, GUSTAVO A. MADERO, CIUDAD DE MEXICO.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 59,
+            inmueble: 'OLAB ECATEPEC',
+            noInmueble: '0039',
+            proyecto: 'HD-OE-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'VIA MORELOS #32, COL. JAJALPA, C.P. 55090, ECATEPEC DE MORELOS, ESTADO DE MEXICO.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 60,
+            inmueble: 'OLAB CENTER PLAZA',
+            noInmueble: '0039',
+            proyecto: 'HD-OH-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'AV. CARLOS HANK GONZALEZ NO 50, MZ. 16, LOCAL 1-A. COL. VALLE DE ANAHUAC, C.P. 55210, ECATEPEC DE MORELOS, EDOMEX.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 61,
+            inmueble: 'OLAB CONSULADO',
+            noInmueble: '0039',
+            proyecto: 'HD-OC-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'CDMX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'AV. RIO CONSULADO, ESQ. AQUILES SERDAN # 2727, COL. AQUILES SERDAN, C.P. 15430, VENUSTIANO CARRANZA, CDMX.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 62,
+            inmueble: 'BAES VILLA ESTRELLA',
+            noInmueble: '0038',
+            proyecto: 'HD-BV-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'CDMX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'AV. 11 32, EL VERGEL, IZTAPALAPA, C.P. 09880 CIUDAD DE MEXICO, CDMX',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 63,
+            inmueble: 'ELVIRA PIMENTEL',
+            noInmueble: '0038',
+            proyecto: 'HD-BV-SC-02',
+            sector: 'STAND ALONE',
+            localizacion: 'CDMX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'AV. 11 32 BIS, EL VERGEL, IZTAPALAPA,  C.P. 09880 CIUDAD DE MEXICO, CDMX',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 64,
+            inmueble: 'BAES PIRAMIDE IZCALLI',
+            noInmueble: '0038',
+            proyecto: 'HD-BP-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'PIRAMIDE S/N, U.H. IZCALLI, PIRAMIDE II, C.P. 54140, TLALNEPANTLA, EDOMEX.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 65,
+            inmueble: 'BAES INDECO LOS REYES',
+            noInmueble: '0038',
+            proyecto: 'HD-BI-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'AV. DE LOS REYES 156, MZ. 77 H LT. 13, LOS REYES, IXTACALA, C.P.  54090, TLALNEPANTLA, EDOMEX.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 66,
+            inmueble: 'BAES EL ROSARIO',
+            noInmueble: '0038',
+            proyecto: 'HD-BR-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'CALZADA DE LAS ARMAS NORTE 14, SAN JOSE PUENTE DE VIGAS, C.P. 54090, TLALNEPANTLA, EDOMEX.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 67,
+            inmueble: 'BAES CHALCO',
+            noInmueble: '0038',
+            proyecto: 'HD-BC-LC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'AV. LOPEZ MATEOS S/N ESQUINA SUR, 13 Y SUR, 14 COL. JARDIN, C.P. 456617 VALLE DE CHALCO SOLIDARIDAD, EDOMEX.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 68,
+            inmueble: 'HERBALIFE',
+            noInmueble: '0038',
+            proyecto: 'HD-BC-SC-01',
+            sector: 'STAND ALONE',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'MIGUEL ALCANTARA',
+            correo: 'MIGUEL.ALCANTARA@NGESTION.MX',
+            telefono: '55 4340 6276',
+            oficina: 'N/A',
+            direccion: 'AV. LOPEZ MATEOS S/N ESQUINA SUR, 13 Y SUR, 14 COL. JARDIN, C.P. 456617 VALLE DE CHALCO SOLIDARIDAD, EDOMEX.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 69,
+            inmueble: 'SILVERLINE',
+            noInmueble: '0071',
+            proyecto: 'AV-STTLA-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'EDOMEX',
+            compania: 'AVALON',
+            administrador: 'BLANCA SILVA',
+            correo: 'BLANCA.SILVA@NGESTION.MX',
+            telefono: '55 8017 9532',
+            oficina: 'N/A',
+            direccion: 'AV. MORELOS #4 COL. XOCOYAHUALCO, TLALNEPANTLA, EDOMEX. C.P. 54080',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 70,
+            inmueble: 'TERNIUM',
+            noInmueble: '0036',
+            proyecto: 'HD-T1-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'BLANCA SILVA',
+            correo: 'BLANCA.SILVA@NGESTION.MX',
+            telefono: '55 8017 9532',
+            oficina: 'N/A',
+            direccion: 'C. NEGRA MODELO 133 FRACC. INDUSTRIAL LA PERLA NAUCALPAN, EDOMEX. C.P. 53348',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 71,
+            inmueble: 'BODEGA VILLAHERMOSA',
+            noInmueble: '0069',
+            proyecto: 'AV-V2-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'TABASCO',
+            compania: 'AVALON',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'CARRETERA VILLA HERMOSA - FRONTERA KM. 12.5 COL. VILLAUNION, MUNICIPIO CENTRO, VILLAHERMOSA, TABASCO, CDMX. 86270',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 72,
+            inmueble: 'DIAVAZ / CONDUCAN',
+            noInmueble: '0068',
+            proyecto: 'AV-V1-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'TABASCO',
+            compania: 'AVALON',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'CARRETERA FEDERAL CARDENAS - VILLAHERMOSA, RANCHERIA CUCUYALPA, CUNDUACAN, TABASCO, C.P. 86698',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 73,
+            inmueble: 'STAND ALONE TIJUANA',
+            noInmueble: '0070',
+            proyecto: 'AV-STTIJ-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'TIJUANA',
+            compania: 'AVALON',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'MORELOS S/N PARQUE INDUSTRIAL MORELOS, TIJUANA, BAJA CALIFORNIA, C.P. 22647',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 74,
+            inmueble: 'INDUSTRIAL AGRICOLIMA',
+            noInmueble: '0019',
+            proyecto: 'HD-AG-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'COLIMA',
+            compania: 'FIBRA HD',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'BLVR. MIGUEL DE LA MADRID HURTADO 3, PLANTA  PELETIZADORA DE PEMEX, C.P. 28876, MANZANILLO, COLIMA.',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 75,
+            inmueble: 'BODEGA HEINEKEN',
+            noInmueble: '0033',
+            proyecto: 'HD-HK-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'EDOMEX',
+            compania: 'FIBRA HD',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'AV. NEZAHUALCOYOTL 50-82, STA. MARIA NATIVITAS, CHIMALHUACAN, EDOMEX. C.P. 56330',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 76,
+            inmueble: 'INDUSTRIAL HYSON',
+            noInmueble: '0004',
+            proyecto: 'HD-HY-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'SONORA',
+            compania: 'FIBRA HD',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'CALZADA INDUSTRIAL NUEVA NOGALES, NUEVA NOGALES, HEROICA NOGALES, SONORA C.P. 84094',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 77,
+            inmueble: 'SONORA DAHER',
+            noInmueble: '0005',
+            proyecto: 'HD-DH-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'SONORA',
+            compania: 'FIBRA HD',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'CALZADA INDUSTRIAL NUEVA NOGALES, NUEVA NOGALES, HEROICA NOGALES, SONORA C.P. 84094',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 78,
+            inmueble: 'NAVE NOGALES / VERITIV',
+            noInmueble: '0015',
+            proyecto: 'HD-VE-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'NOGALES',
+            compania: 'FIBRA HD',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'AV. LIBRE COMERCIO 92, NUEVA NOGALES, HEROICA NOGALES, SONORA, C.P. 84094',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 79,
+            inmueble: 'PARQUE T-MEC NUEVO LAREDO',
+            noInmueble: '0051',
+            proyecto: 'FP-TM-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'TAMAULIPAS',
+            compania: 'FIBRA PLUS',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'MODULO INDUSTRIAL DE AMERICA, FRACC. COLINAS DEL SUR, NUEVO LAREDO, TAMAULIPAS, C.P. 88277',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 80,
+            inmueble: 'ENSENADA/BAJA CALIFORNIA',
+            noInmueble: '0049',
+            proyecto: 'FP-BC-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'ENSENADA/BAJA CALIFORNIA',
+            compania: 'FIBRA PLUS',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'C. HUERTA 279, COL. EL NARANJO, ENSENADA, BAJA CALIFORNIA, C.P. 22785',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 81,
+            inmueble: 'NOGALES / SONORA',
+            noInmueble: '0050',
+            proyecto: 'FP-SO-600',
+            sector: 'INDUSTRIAL',
+            localizacion: 'NOGALES / SONORA',
+            compania: 'FIBRA PLUS',
+            administrador: 'JULIO DEL VALLE',
+            correo: 'JULIO.DELVALLE@NGESTION.MX',
+            telefono: '56 4172 1899',
+            oficina: 'N/A',
+            direccion: 'SAN RAMON, ZONA INDUSTRIAL, HEROICA NOGALES, SONORA, C.P. 84066',
+            gerentePortafolio: 'JULIO DEL VALLE',
+            correoGerente: 'JULIO.DELVALLE@NGESTION.MX',
+            telefonoGerente: '56 4172 1899'
+          },
+          {
+            id: 82,
+            inmueble: 'HEREDIT',
+            noInmueble: '0048',
+            proyecto: 'FP-HA-100',
+            sector: 'OFICINAS',
+            localizacion: 'JALISCO',
+            compania: 'FIBRA PLUS',
+            administrador: 'FERNANDO MORALES',
+            correo: 'ADMONHEREDIT@NMPROYECTOS.MX',
+            telefono: '33 1768 5083',
+            oficina: 'N/A',
+            direccion: 'AV. ACUEDUCTO 2052, COLINAS DE SAN JAVIER, GUADALAJARA, JALISCO, C.P. 44660',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 83,
+            inmueble: 'PLAZA PABELLON',
+            noInmueble: '0082',
+            proyecto: 'OP-PPG-100',
+            sector: 'COMERCIAL',
+            localizacion: 'GUADALAJARA',
+            compania: 'OPERA',
+            administrador: 'FERNANDO MORALES',
+            correo: 'FMORALES@OPERA.LAT',
+            telefono: '33 1768 5083',
+            oficina: 'N/A',
+            direccion: 'AV. ACUEDUCTO 2380, COLINAS DE SAN JAVIER, ZAPOPAN, JALISCO, C.P.45116',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 84,
+            inmueble: 'AV. MEXICO',
+            noInmueble: '0077',
+            proyecto: 'OP-AM-100',
+            sector: 'COMERCIAL',
+            localizacion: 'GUADALAJARA',
+            compania: 'OPERA',
+            administrador: 'JAQUELINE RODRIGUEZ',
+            correo: 'JRODRIGUEZ@OPERA.LAT',
+            telefono: '331 915 4759',
+            oficina: 'N/A',
+            direccion: 'AV. MEXICO #2944, COL. JUAN MANUEL VALLARTA, GUADALAJARA, JALISCO, C.P. 44680',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 85,
+            inmueble: 'AV. MEXICO',
+            noInmueble: '0077',
+            proyecto: 'OP-AM-100',
+            sector: 'COMERCIAL',
+            localizacion: 'GUADALAJARA',
+            compania: 'OPERA',
+            administrador: 'JAQUELINE RODRIGUEZ',
+            correo: 'JRODRIGUEZ@OPERA.LAT',
+            telefono: '331 915 4759',
+            oficina: 'N/A',
+            direccion: 'AV. MEXICO #2946, COL. JUAN MANUEL VALLARTA, GUADALAJARA, JALISCO, C.P. 44680',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 86,
+            inmueble: 'CENTRAL PARK LOCALES COMERCIALES GDL',
+            noInmueble: '0085',
+            proyecto: 'OP-CPLCG-100',
+            sector: 'OFICINAS',
+            localizacion: 'GUADALAJARA',
+            compania: 'OPERA',
+            administrador: 'CINTHIA TRUJILLO',
+            correo: 'CINTHIAT@OPERA.LAT',
+            telefono: '331 915 0231',
+            oficina: 'N/A',
+            direccion: 'AV. MEXICO #3555, VALLARTA SAN JORGE, GUADALAJARA, JALISCO, C.P. 45120',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 87,
+            inmueble: 'PLAZA URBANIA',
+            noInmueble: '0079',
+            proyecto: 'OP-PUG-100',
+            sector: 'COMERCIAL',
+            localizacion: 'GUADALAJARA',
+            compania: 'OPERA',
+            administrador: 'CINTHIA TRUJILLO',
+            correo: 'CINTHIAT@OPERA.LAT',
+            telefono: '331 915 0231',
+            oficina: 'N/A',
+            direccion: 'AV. MEXICO 5000, COL. JUAN MANUEL VALLARTA, ZAPOPAN, JALISCO, C.P. 45590',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 88,
+            inmueble: 'LOCALES HIDALGO',
+            noInmueble: '0081',
+            proyecto: 'OP-HI-100',
+            sector: 'COMERCIAL',
+            localizacion: 'GUADALAJARA',
+            compania: 'OPERA',
+            administrador: 'JAQUELINE RODRIGUEZ',
+            correo: 'JRODRIGUEZ@OPERA.LAT',
+            telefono: '331 915 4759',
+            oficina: 'N/A',
+            direccion: 'AV. MIGUEL HIDALGO Y COSTILLA, 1845, LADRON DE GUEVARA, GUADALAJARA, JALISCO, C.P. 44600',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 89,
+            inmueble: 'CAUDA',
+            noInmueble: '0078',
+            proyecto: 'OP-CAUDA-100',
+            sector: 'COMERCIAL',
+            localizacion: 'GUADALAJARA',
+            compania: 'OPERA',
+            administrador: 'JAQUELINE RODRIGUEZ',
+            correo: 'JRODRIGUEZ@OPERA.LAT',
+            telefono: '331 915 4759',
+            oficina: 'N/A',
+            direccion: 'C. GARIBALDI 2582, LADRON DE GUEVARA, GUADALAJARA, JALISCO, C.P. 44520',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 90,
+            inmueble: 'LOCALES GARIBALDI',
+            noInmueble: '0083',
+            proyecto: 'OP-GA-100',
+            sector: 'COMERCIAL',
+            localizacion: 'GUADALAJARA',
+            compania: 'OPERA',
+            administrador: 'JAQUELINE RODRIGUEZ',
+            correo: 'JRODRIGUEZ@OPERA.LAT',
+            telefono: '331 915 4759',
+            oficina: 'N/A',
+            direccion: 'C. GARIBALDI 2582, LADRON DE GUEVARA, GUADALAJARA, JALISCO, C.P. 44600',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 91,
+            inmueble: 'LOCALES CHAPULTEPEC',
+            noInmueble: '0086',
+            proyecto: 'OP-CD-100',
+            sector: 'COMERCIAL',
+            localizacion: 'GUADALAJARA',
+            compania: 'OPERA',
+            administrador: 'JAQUELINE RODRIGUEZ',
+            correo: 'JRODRIGUEZ@OPERA.LAT',
+            telefono: '331 915 4759',
+            oficina: 'N/A',
+            direccion: 'C. VIDRIO #1984 LAFAYETTE, GUADALAJARA, JALISCO, C.P. 44150',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 94,
+            inmueble: 'CORPORATIVO CENTRAL PARK QUERETARO',
+            noInmueble: '0089',
+            proyecto: 'OP-CCPQ-100',
+            sector: 'OFICINAS',
+            localizacion: 'GUADALAJARA',
+            compania: 'OPERA',
+            administrador: 'DANNA CASTAÑEDA',
+            correo: 'DANNAC@OPERA.LAT',
+            telefono: '442 365 1235',
+            oficina: 'N/A',
+            direccion: 'AV. ARMANDO BIRLAIN SHAFFLER 2001, CENTRO SUR, SANTIAGO DE QUERETARO, C.P. 76090',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 95,
+            inmueble: 'CORPORATIVO CENTRAL PARK QUERETARO',
+            noInmueble: '0090',
+            proyecto: 'OP-CCPQ-200',
+            sector: 'OFICINAS',
+            localizacion: 'QUERETARO',
+            compania: 'OPERA',
+            administrador: 'DANNA CASTAÑEDA',
+            correo: 'DANNAC@OPERA.LAT',
+            telefono: '442 365 1235',
+            oficina: 'N/A',
+            direccion: 'AV. ARMANDO BIRLAIN SHAFFLER 2001, CENTRO SUR, SANTIAGO DE QUERETARO, C.P. 76090',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 96,
+            inmueble: 'CENTRAL PARK QUERETARO CENTRO COMERCIAL',
+            noInmueble: '0084',
+            proyecto: 'OP-CPQ-100',
+            sector: 'COMERCIAL',
+            localizacion: 'QUERETARO',
+            compania: 'OPERA',
+            administrador: 'DANNA CASTAÑEDA',
+            correo: 'DANNAC@OPERA.LAT',
+            telefono: '442 365 1235',
+            oficina: 'N/A',
+            direccion: 'AV. ARMANDO BIRLAIN SHAFFLER 2001, CENTRO SUR, SANTIAGO DE QUERETARO, C.P. 76090',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 97,
+            inmueble: 'HIGH PARK CORPORATIVO QUERETARO',
+            noInmueble: '0088',
+            proyecto: 'OP-HPQC-200',
+            sector: 'OFICINAS',
+            localizacion: 'QUERETARO',
+            compania: 'OPERA',
+            administrador: 'DANNA CASTAÑEDA',
+            correo: 'DANNAC@OPERA.LAT',
+            telefono: '442 365 1235',
+            oficina: 'N/A',
+            direccion: 'LIC. MANUEL GOMEZ MORIN, CENTRO SUR, SANTIAGO DE QUERETARO, QUERETARO, C.P.76090',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 98,
+            inmueble: 'PENINSULA SANTA FE TORRE ARCOS',
+            noInmueble: '0080',
+            proyecto: 'OP-PSF-100',
+            sector: 'COMERCIAL',
+            localizacion: 'CDMX',
+            compania: 'OPERA',
+            administrador: 'NANCY CASTILLO',
+            correo: 'ASISTENTE@NGESTION.MX',
+            telefono: '722 519 9784',
+            oficina: 'N/A',
+            direccion: 'AV. SANTA FE 546, LOMAS DE SANTA FE, CUAJIMALPA DE MORELOS,  CDMX C.P. 05348',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 99,
+            inmueble: 'PENINSULA SANTA FE TORRE TOWER',
+            noInmueble: '0080',
+            proyecto: 'OP-PSF-100',
+            sector: 'COMERCIAL',
+            localizacion: 'CDMX',
+            compania: 'OPERA',
+            administrador: 'NANCY CASTILLO',
+            correo: 'ASISTENTE@NGESTION.MX',
+            telefono: '722 519 9784',
+            oficina: 'N/A',
+            direccion: 'AV. SANTA FE 546, LOMAS DE SANTA FE, CUAJIMALPA DE MORELOS,  CDMX C.P. 05348',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 100,
+            inmueble: 'PENINSULA SANTA FE TORRE 300',
+            noInmueble: '0080',
+            proyecto: 'OP-PSF-100',
+            sector: 'COMERCIAL',
+            localizacion: 'CDMX',
+            compania: 'OPERA',
+            administrador: 'NANCY CASTILLO',
+            correo: 'ASISTENTE@NGESTION.MX',
+            telefono: '722 519 9784',
+            oficina: 'N/A',
+            direccion: 'AV. SANTA FE 546, LOMAS DE SANTA FE, CUAJIMALPA DE MORELOS,  CDMX C.P. 05348',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 101,
+            inmueble: 'PENINSULA SANTA FE TORRE PARADOX',
+            noInmueble: '0080',
+            proyecto: 'OP-PSF-100',
+            sector: 'COMERCIAL',
+            localizacion: 'CDMX',
+            compania: 'OPERA',
+            administrador: 'NANCY CASTILLO',
+            correo: 'ASISTENTE@NGESTION.MX',
+            telefono: '722 519 9784',
+            oficina: 'N/A',
+            direccion: 'AV. SANTA FE 546, LOMAS DE SANTA FE, CUAJIMALPA DE MORELOS,  CDMX C.P. 05348',
+            gerentePortafolio: 'JOSE SORIA',
+            correoGerente: 'JOSE.SORIA@NGESTION.MX',
+            telefonoGerente: '56 5119 9457'
+          },
+          {
+            id: 102,
+            inmueble: 'PLAZA INTERLOMAS',
+            noInmueble: 'PII',
+            proyecto: 'OP-INT-100',
+            sector: 'MIXTO',
+            localizacion: 'EDOMEX',
+            compania: 'OPERA',
+            administrador: 'JAQUELINE RODRIGUEZ',
+            correo: 'JRODRIGUEZ@OPERA.LAT',
+            telefono: '331 915 4759',
+            oficina: 'N/A',
+            direccion: 'CIRCUITO EMPRESARIAL 14, BOSQUES DE LAS PALMAS, EDOMEX. C.P.52765',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 103,
+            inmueble: 'ACAPULCO LOFT',
+            noInmueble: '0076',
+            proyecto: 'OP-AL-100',
+            sector: 'MIXTO',
+            localizacion: 'GUERRERO',
+            compania: 'OPERA',
+            administrador: 'JAQUELINE RODRIGUEZ',
+            correo: 'JRODRIGUEZ@OPERA.LAT',
+            telefono: '331 915 4759',
+            oficina: 'N/A',
+            direccion: 'COSTERA DE LAS PALMAS H-5, PLAYA DIAMANTE, ACAPULCO DE JUAREZ, GUERRERO, C.P. 39897',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          },
+          {
+            id: 104,
+            inmueble: 'CORPORATIVO GDL CENTRAL PARK',
+            noInmueble: '0087',
+            proyecto: 'OP-CCPG-200',
+            sector: 'OFICINAS',
+            localizacion: 'GUADALAJARA',
+            compania: 'OPERA',
+            administrador: 'CINTHIA TRUJILLO',
+            correo: 'CINTHIAT@OPERA.LAT',
+            telefono: '331 915 0231',
+            oficina: 'N/A',
+            direccion: 'AV. MEXICO #3555, VALLARTA SAN JORGE, GUADALAJARA, JALISCO, C.P. 45120',
+            gerentePortafolio: 'JAQUELINE RODRIGUEZ',
+            correoGerente: 'JRODRIGUEZ@OPERA.LAT',
+            telefonoGerente: '331 915 4759'
+          }
+        ];
+
+        // --- Elementos del DOM y Estado Global ---
+        const searchInput = document.getElementById('searchInput');
+        const tableBody = document.getElementById('table-body');
+        const cardsContainer = document.getElementById('cards-container');
+        const noResultsMessage = document.getElementById('no-results-message');
+
+        let currentFilteredData = [];
+        let toastTimeout;
+
+        // ESTADO GLOBAL: Almacenaremos aquí las selecciones para que nunca se borren por accidente
+        const activeFilters = {
+            busqueda: '', keywords: [],
+            sector: [], compania: [], managerAdmin: [], proyecto: [], localizacion: []
+        };
+
+        // Almacena TODAS las opciones posibles extraídas de los datos (se llena 1 sola vez)
+        const allOptions = {
+            sector: [], compania: [], managerAdmin: [], proyecto: [], localizacion: []
+        };
+
+        // --- Funciones de Utilidad ---
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            toastMessage.textContent = message;
+            
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        window.shareContact = function(nombre, rol, telefono, correo, inmueble, proyecto) {
+            if (nombre === 'POR ASIGNAR' || nombre === 'PENDIENTE') {
+                showToast('NO HAY UN CONTACTO ASIGNADO PARA COMPARTIR.');
+                return;
+            }
+
+            const textToShare = `▪ INMUEBLE: ${inmueble}\n▪ PROYECTO: ${proyecto}\n▪ ${rol.toUpperCase()}: ${nombre}\n▪ TEL: ${telefono}\n▪ CORREO: ${correo}`;
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+            if (isMobile) {
+                const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(textToShare)}`;
+                window.open(whatsappUrl, '_blank');
+            } else {
+                fallbackCopyTextToClipboard(textToShare);
+            }
+        };
+
+        function fallbackCopyTextToClipboard(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed"; 
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("¡CONTACTO COPIADO AL PORTAPAPELES!");
+            } catch (err) {
+                console.error('Error al copiar al portapapeles', err);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function debounce(func, delay = 300) {
+            let timeout;
+            return (...args) => {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => {
+                    func.apply(this, args);
+                }, delay);
+            };
+        }
+        
+        function formatWhatsAppNumber(phone) {
+            if (!phone || phone === 'PENDIENTE') return '';
+            let cleanNumber = phone.replace(/[\s()-]/g, '');
+            if (cleanNumber.length === 10) {
+                return `52${cleanNumber}`;
+            }
+            return cleanNumber;
+        }
+
+        // --- Mapeos de Colores y Zonas ---
+        const companiaColorMap = {
+            'FIBRA HD': 'bg-sky-100 text-sky-800',
+            'FIBRA PLUS': 'bg-emerald-100 text-emerald-800',
+            'AVALON': 'bg-amber-100 text-amber-800',
+            'OPERA': 'bg-violet-100 text-violet-800',
+            'default': 'bg-gray-100 text-gray-800'
+        };
+
+        const zonasGeograficas = {
+            'NORTE': {
+                bgHover: 'hover:bg-orange-50',
+                textHover: 'group-hover:text-orange-700',
+                checkboxColor: 'text-orange-500 focus:ring-orange-500',
+                estados: ['TAMAULIPAS', 'COAHUILA', 'SONORA', 'NOGALES', 'NOGALES / SONORA', 'BAJA CALIFORNIA', 'ENSENADA/BAJA CALIFORNIA', 'TIJUANA', 'BAJA CALIFORNIA SUR', 'SINALOA', 'DURANGO']
+            },
+            'OCCIDENTE / PACÍFICO': {
+                bgHover: 'hover:bg-emerald-50',
+                textHover: 'group-hover:text-emerald-700',
+                checkboxColor: 'text-emerald-500 focus:ring-emerald-500',
+                estados: ['JALISCO', 'GUADALAJARA', 'NAYARIT', 'COLIMA', 'MICHOACAN', 'AGUASCALIENTES']
+            },
+            'CENTRO': {
+                bgHover: 'hover:bg-blue-50',
+                textHover: 'group-hover:text-blue-700',
+                checkboxColor: 'text-blue-600 focus:ring-blue-500',
+                estados: ['CDMX', 'EDOMEX', 'PUEBLA', 'QUERETARO', 'GUANAJUATO']
+            },
+            'SUR / SURESTE': {
+                bgHover: 'hover:bg-purple-50',
+                textHover: 'group-hover:text-purple-700',
+                checkboxColor: 'text-purple-600 focus:ring-purple-500',
+                estados: ['TABASCO', 'OAXACA', 'VERACRUZ', 'XALAPA', 'CAMPECHE', 'QUINTANA ROO', 'GUERRERO']
+            }
+        };
+
+        // --- Generación del DOM Estático (Se hace UNA SOLA VEZ) ---
+        function populateFilters() {
+            // 1. Extraer todas las opciones únicas
+            allOptions.sector = [...new Set(propiedadesData.map(p => p.sector.toUpperCase()))].sort();
+            allOptions.compania = [...new Set(propiedadesData.map(p => p.compania.toUpperCase()))].sort();
+            allOptions.proyecto = [...new Set(propiedadesData.map(p => p.proyecto.toUpperCase()))].sort();
+            allOptions.localizacion = [...new Set(propiedadesData.map(p => p.localizacion.toUpperCase()))].sort();
+            
+            const gerentes = [...new Set(propiedadesData.map(p => p.gerentePortafolio.toUpperCase()))];
+            const admins = [...new Set(propiedadesData.map(p => p.administrador.toUpperCase()))];
+
+            // Helper para listas simples
+            const generateListHTML = (options) => {
+                return options.map(opt => `
+                    <label class="flex items-center px-4 py-2 hover:bg-gray-100 cursor-pointer transition-colors group filter-option" data-value="${opt}">
+                        <input type="checkbox" value="${opt}" class="filter-checkbox mr-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer">
+                        <span class="text-gray-600 font-medium text-[13px] group-hover:text-gray-900 transition-colors">${opt}</span>
+                    </label>
+                `).join('');
+            };
+
+            const createPanel = (panelId, defaultText, options) => {
+                const panel = document.getElementById(panelId);
+                // Evitamos el error si el panel no existe
+                if(!panel) return;
+                
+                panel.innerHTML = `
+                    <label class="flex items-center px-4 py-2.5 hover:bg-slate-100 cursor-pointer border-b border-gray-200 transition-colors select-all-label">
+                        <input type="checkbox" class="select-all-cb mr-3 rounded border-gray-400 text-slate-800 focus:ring-slate-800 w-4 h-4 cursor-pointer" checked>
+                        <span class="font-extrabold text-gray-800 text-xs tracking-wide">${defaultText}</span>
+                    </label>
+                    <div class="options-container">
+                        ${generateListHTML(options)}
+                    </div>
+                `;
+            };
+
+            // Crear paneles simples
+            createPanel('sectorPanel', 'TODOS LOS SECTORES', allOptions.sector);
+            createPanel('companiaPanel', 'TODAS LAS COMPAÑÍAS', allOptions.compania);
+            createPanel('proyectoPanel', 'TODOS LOS PROYECTOS', allOptions.proyecto);
+
+            // Crear Panel de Gerentes/Admins (con grupos)
+            const managerAdminPanel = document.getElementById('managerAdminPanel');
+            if(managerAdminPanel) {
+                let managerHtml = `
+                    <label class="flex items-center px-4 py-2.5 hover:bg-slate-100 cursor-pointer border-b border-gray-200 transition-colors select-all-label">
+                        <input type="checkbox" class="select-all-cb mr-3 rounded border-gray-400 text-slate-800 focus:ring-slate-800 w-4 h-4 cursor-pointer" checked>
+                        <span class="font-extrabold text-gray-800 text-xs tracking-wide">TODAS LAS PERSONAS</span>
+                    </label>
+                    <div class="options-container">
+                `;
+                if (gerentes.length > 0) {
+                    managerHtml += `<div class="px-4 py-1.5 bg-gray-50 border-b border-gray-100 mt-1 flex items-center group-header"><span class="text-[10px] font-bold text-gray-400 tracking-widest uppercase">--- GERENTES DE PORTAFOLIO ---</span></div>`;
+                    managerHtml += generateListHTML(gerentes.sort());
+                }
+                if (admins.length > 0) {
+                    managerHtml += `<div class="px-4 py-1.5 bg-gray-50 border-b border-gray-100 mt-1 flex items-center group-header"><span class="text-[10px] font-bold text-gray-400 tracking-widest uppercase">--- ADMINISTRADORES ---</span></div>`;
+                    managerHtml += generateListHTML(admins.sort());
+                }
+                managerHtml += `</div>`;
+                managerAdminPanel.innerHTML = managerHtml;
+            }
+
+            // Crear Panel de Ubicaciones (con grupos por color)
+            const locPanel = document.getElementById('locPanel');
+            if(locPanel) {
+                let locHtml = `
+                    <label class="flex items-center px-4 py-2.5 hover:bg-slate-100 cursor-pointer border-b border-gray-200 transition-colors select-all-label">
+                        <input type="checkbox" class="select-all-cb mr-3 rounded border-gray-400 text-slate-800 focus:ring-slate-800 w-4 h-4 cursor-pointer" checked>
+                        <span class="font-extrabold text-gray-800 text-xs tracking-wide">TODAS LAS UBICACIONES</span>
+                    </label>
+                    <div class="options-container">
+                `;
+                
+                for (const [zona, info] of Object.entries(zonasGeograficas)) {
+                    const locsInZone = allOptions.localizacion.filter(loc => info.estados.includes(loc));
+                    if (locsInZone.length > 0) {
+                        locHtml += `<div class="px-4 py-1.5 bg-gray-50 border-b border-gray-100 mt-1 flex items-center group-header"><span class="text-[10px] font-bold text-gray-400 tracking-widest uppercase">${zona}</span></div>`;
+                        locsInZone.forEach(opt => {
+                            locHtml += `
+                            <label class="flex items-center px-4 py-2 ${info.bgHover} cursor-pointer transition-colors group filter-option" data-value="${opt}">
+                                <input type="checkbox" value="${opt}" class="filter-checkbox mr-3 rounded border-gray-300 ${info.checkboxColor} w-4 h-4 cursor-pointer">
+                                <span class="text-gray-600 font-medium text-[13px] ${info.textHover} transition-colors">${opt}</span>
+                            </label>`;
+                        });
+                    }
+                }
+                const assignedLocs = Object.values(zonasGeograficas).flatMap(z => z.estados);
+                const leftovers = allOptions.localizacion.filter(loc => !assignedLocs.includes(loc));
+                if (leftovers.length > 0) {
+                    locHtml += `<div class="px-4 py-1.5 bg-gray-50 border-b border-gray-100 mt-1 flex items-center group-header"><span class="text-[10px] font-bold text-gray-400 tracking-widest uppercase">OTRAS ZONAS</span></div>`;
+                    leftovers.forEach(opt => {
+                        locHtml += `
+                        <label class="flex items-center px-4 py-2 hover:bg-gray-100 cursor-pointer transition-colors group filter-option" data-value="${opt}">
+                            <input type="checkbox" value="${opt}" class="filter-checkbox mr-3 rounded border-gray-300 text-slate-600 focus:ring-slate-500 w-4 h-4 cursor-pointer">
+                            <span class="text-gray-600 font-medium text-[13px] group-hover:text-gray-900 transition-colors">${opt}</span>
+                        </label>`;
+                    });
+                }
+                locHtml += `</div>`;
+                locPanel.innerHTML = locHtml;
+            }
+        }
+
+        // --- Renderizado Inteligente ---
+
+        // Función para actualizar el estado global basándose en lo que está marcado
+        function updateActiveFiltersState() {
+            activeFilters.busqueda = searchInput.value.toLowerCase().trim();
+            activeFilters.keywords = activeFilters.busqueda.split(' ').filter(k => k.length > 0);
+
+            const readPanelState = (panelId, key) => {
+                const panel = document.getElementById(panelId);
+                if(!panel) return;
+                
+                const selectAllCb = panel.querySelector('.select-all-cb');
+                if(!selectAllCb) return;
+
+                const selectAll = selectAllCb.checked;
+                if (selectAll) {
+                    activeFilters[key] = []; // Array vacío significa "TODOS"
+                } else {
+                    // Sólo tomar en cuenta los checkboxes marcados que NO están ocultos
+                    activeFilters[key] = Array.from(panel.querySelectorAll('.filter-checkbox:checked'))
+                                              .filter(cb => cb.closest('.filter-option').style.display !== 'none')
+                                              .map(cb => cb.value);
+                }
+            };
+
+            readPanelState('sectorPanel', 'sector');
+            readPanelState('companiaPanel', 'compania');
+            readPanelState('managerAdminPanel', 'managerAdmin');
+            readPanelState('proyectoPanel', 'proyecto');
+            readPanelState('locPanel', 'localizacion');
+        }
+
+        function renderPropiedades() {
+            // 1. Asegurarnos de tener el estado más reciente antes de ocultar cosas
+            updateActiveFiltersState();
+
+            // 2. Evaluador central de filtros
+            const checkProp = (prop, skip = null) => {
+                const matchArray = (arr, val) => arr.length === 0 || arr.includes(val.toUpperCase());
+                const matchArrayMultiple = (arr, vals) => arr.length === 0 || vals.some(v => arr.includes(v.toUpperCase()));
+
+                const sectorMatch = skip === 'sector' || matchArray(activeFilters.sector, prop.sector);
+                const companiaMatch = skip === 'compania' || matchArray(activeFilters.compania, prop.compania);
+                const proyectoMatch = skip === 'proyecto' || matchArray(activeFilters.proyecto, prop.proyecto);
+                const localizacionMatch = skip === 'localizacion' || matchArray(activeFilters.localizacion, prop.localizacion);
+                const managerAdminMatch = skip === 'managerAdmin' || matchArrayMultiple(activeFilters.managerAdmin, [prop.gerentePortafolio, prop.administrador]);
+
+                const searchableString = Object.values(prop).join(' ').toLowerCase();
+                const busquedaMatch = activeFilters.keywords.length === 0 || activeFilters.keywords.every(keyword => 
+                    searchableString.includes(keyword)
+                );
+
+                return sectorMatch && companiaMatch && managerAdminMatch && proyectoMatch && localizacionMatch && busquedaMatch;
+            };
+
+            // 3. Ocultar/Mostrar opciones en lugar de destruirlas del HTML
+            const updatePanelVisibility = (panelId, filterKey, getterFunc) => {
+                const validSet = new Set();
+                
+                // Saber qué opciones tendrían resultados si las elegimos ahora mismo
+                propiedadesData.filter(p => checkProp(p, filterKey)).forEach(p => {
+                    const vals = getterFunc(p);
+                    if (Array.isArray(vals)) {
+                        vals.forEach(v => validSet.add(v.toUpperCase()));
+                    } else {
+                        validSet.add(vals.toUpperCase());
+                    }
+                });
+
+                const panel = document.getElementById(panelId);
+                if(!panel) return;
+
+                // Ocultar las etiquetas (labels) incompatibles
+                panel.querySelectorAll('.filter-option').forEach(label => {
+                    const val = label.getAttribute('data-value');
+                    if (validSet.has(val)) {
+                        label.style.display = 'flex';
+                    } else {
+                        label.style.display = 'none';
+                        const cb = label.querySelector('.filter-checkbox');
+                        if(cb && cb.checked) cb.checked = false; // Desmarcar visualmente si se ocultó
+                    }
+                });
+                
+                // Ocultar encabezados de grupos (ej: "ZONA NORTE") si no tienen elementos visibles
+                panel.querySelectorAll('.group-header').forEach(header => {
+                    let next = header.nextElementSibling;
+                    let hasVisibleChild = false;
+                    while(next && next.classList.contains('filter-option')) {
+                        if(next.style.display !== 'none') {
+                            hasVisibleChild = true;
+                            break;
+                        }
+                        next = next.nextElementSibling;
+                    }
+                    header.style.display = hasVisibleChild ? 'flex' : 'none';
+                });
+
+                // Actualizar el texto del botón principal del dropdown
+                const btnText = document.getElementById(panelId.replace('Panel', 'BtnText'));
+                if(btnText) {
+                    const selectAllCb = panel.querySelector('.select-all-cb');
+                    const checkedCbs = Array.from(panel.querySelectorAll('.filter-checkbox:checked'))
+                                            .filter(cb => cb.closest('.filter-option').style.display !== 'none');
+                    const selectAllLabelSpan = panel.querySelector('.select-all-label span');
+                    const defaultText = selectAllLabelSpan ? selectAllLabelSpan.textContent : 'TODOS';
+                    
+                    if (selectAllCb && (selectAllCb.checked || checkedCbs.length === 0)) {
+                        btnText.textContent = defaultText;
+                        if(selectAllCb) selectAllCb.checked = true; 
+                        panel.querySelectorAll('.filter-checkbox').forEach(cb => cb.checked = false); // limpieza extra
+                    } else if (checkedCbs.length === 1) {
+                        btnText.textContent = checkedCbs[0].value;
+                    } else {
+                        btnText.textContent = `${checkedCbs.length} SELECCIONADOS`;
+                    }
+                }
+            };
+
+            // Aplicar las visibilidades a todos los menús
+            updatePanelVisibility('sectorPanel', 'sector', p => p.sector);
+            updatePanelVisibility('companiaPanel', 'compania', p => p.compania);
+            updatePanelVisibility('proyectoPanel', 'proyecto', p => p.proyecto);
+            updatePanelVisibility('locPanel', 'localizacion', p => p.localizacion);
+            updatePanelVisibility('managerAdminPanel', 'managerAdmin', p => [p.gerentePortafolio, p.administrador]);
+
+            // 4. Volver a leer el estado por si alguna opción seleccionada fue forzosamente ocultada
+            updateActiveFiltersState();
+
+            // 5. Aplicar la tabla final con la información resultante
+            currentFilteredData = propiedadesData.filter(prop => checkProp(prop, null));
+
+            noResultsMessage.classList.toggle('hidden', currentFilteredData.length > 0);
+            renderTable(currentFilteredData);
+            renderCards(currentFilteredData);
+            lucide.createIcons();
+        }
+
+        // --- Exportación y Render Visual ---
+
+        function exportToCSV() {
+            if (currentFilteredData.length === 0) {
+                showToast("NO HAY DATOS PARA EXPORTAR CON LOS FILTROS ACTUALES.");
+                return;
+            }
+            const headers = [
+                'INMUEBLE', 'NO. INMUEBLE', 'PROYECTO', 'SECTOR', 'LOCALIZACIÓN', 'COMPAÑÍA',
+                'ADMINISTRADOR', 'CORREO ADMINISTRADOR', 'TELÉFONO ADMINISTRADOR',
+                'GERENTE DE PORTAFOLIO', 'CORREO GERENTE', 'TELÉFONO GERENTE', 'DIRECCIÓN'
+            ];
+            let csvContent = headers.join(',') + '\n';
+            currentFilteredData.forEach(prop => {
+                const row = [
+                    `"${prop.inmueble || ''}"`, `"${prop.noInmueble || ''}"`, `"${prop.proyecto || ''}"`,
+                    `"${prop.sector || ''}"`, `"${prop.localizacion || ''}"`, `"${prop.compania || ''}"`,
+                    `"${prop.administrador || ''}"`, `"${prop.correo || ''}"`, `"${prop.telefono || ''}"`,
+                    `"${prop.gerentePortafolio || ''}"`, `"${prop.correoGerente || ''}"`, `"${prop.telefonoGerente || ''}"`,
+                    `"${prop.direccion || ''}"`
+                ];
+                csvContent += row.join(',') + '\n';
+            });
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "Directorio_Inmuebles.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function renderTable(propiedades) {
+            if (propiedades.length === 0) { tableBody.innerHTML = ''; return; }
+            tableBody.innerHTML = propiedades.map(prop => {
+                const companiaColor = companiaColorMap[prop.compania] || companiaColorMap.default;
+                return `
+                <tr class="bg-white border-b hover:bg-gray-50 transition-colors duration-200 animate-fade-in">
+                    <td class="px-3 py-3 align-top">
+                        <p class="font-bold text-gray-900">${prop.inmueble.toUpperCase()} #${prop.noInmueble.toUpperCase()}</p>
+                        <p class="text-xs text-gray-500">${prop.proyecto}</p>
+                        <p class="mt-2"><span class="px-2 py-0.5 text-[10px] font-bold tracking-wide rounded-full ${companiaColor}">${prop.compania}</span></p>
+                    </td>
+                    <td class="px-3 py-3 align-top text-xs">
+                        <div class="flex items-center justify-between">
+                            <p class="font-semibold text-gray-800">${prop.administrador}</p>
+                            <button onclick="shareContact('${prop.administrador}', 'ADMINISTRADOR', '${prop.telefono}', '${prop.correo}', '${prop.inmueble}', '${prop.proyecto}')" class="text-blue-500 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 p-1.5 rounded transition-colors ml-2 print:hidden" title="COMPARTIR CONTACTO">
+                                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center space-x-1 mt-1">
+                            <i data-lucide="mail" class="w-3 h-3 text-gray-400 flex-shrink-0"></i>
+                            <a href="mailto:${prop.correo}" class="text-blue-600 hover:underline break-word">${prop.correo.replace('@', '@<wbr>')}</a>
+                        </div>
+                        <div class="flex items-center space-x-1 mt-1">
+                            <i data-lucide="phone" class="w-3 h-3 text-gray-400 flex-shrink-0"></i>
+                            <a href="tel:${prop.telefono}" class="text-blue-600 hover:underline">${prop.telefono}</a>
+                            ${prop.telefono !== 'PENDIENTE' ? `<a href="https://wa.me/${formatWhatsAppNumber(prop.telefono)}" target="_blank" class="text-green-500 hover:text-green-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 ml-1" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.487 5.235 3.487 8.413 0 6.557-5.338 11.892-11.894 11.892-1.99 0-3.903-.52-5.687-1.475L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.886-.001 2.267.655 4.398 1.803 6.12l-1.34 4.894 5.068-1.339z"/></svg>
+                            </a>` : ''}
+                        </div>
+                    </td>
+                    <td class="px-3 py-3 align-top text-xs">
+                        <div class="flex items-center justify-between">
+                            <p class="font-semibold text-gray-800">${prop.gerentePortafolio}</p>
+                            <button onclick="shareContact('${prop.gerentePortafolio}', 'GERENTE DE PORTAFOLIO', '${prop.telefonoGerente}', '${prop.correoGerente}', '${prop.inmueble}', '${prop.proyecto}')" class="text-blue-500 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 p-1.5 rounded transition-colors ml-2 print:hidden" title="COMPARTIR CONTACTO">
+                                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                         <div class="flex items-center space-x-1 mt-1">
+                            <i data-lucide="mail" class="w-3 h-3 text-gray-400 flex-shrink-0"></i>
+                            <a href="mailto:${prop.correoGerente}" class="text-blue-600 hover:underline break-word">${prop.correoGerente.replace('@', '@<wbr>')}</a>
+                        </div>
+                        <div class="flex items-center space-x-1 mt-1">
+                            <i data-lucide="phone" class="w-3 h-3 text-gray-400 flex-shrink-0"></i>
+                            <a href="tel:${prop.telefonoGerente}" class="text-blue-600 hover:underline">${prop.telefonoGerente}</a>
+                             ${prop.telefonoGerente !== 'PENDIENTE' ? `<a href="https://wa.me/${formatWhatsAppNumber(prop.telefonoGerente)}" target="_blank" class="text-green-500 hover:text-green-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 ml-1" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.487 5.235 3.487 8.413 0 6.557-5.338 11.892-11.894 11.892-1.99 0-3.903-.52-5.687-1.475L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.886-.001 2.267.655 4.398 1.803 6.12l-1.34 4.894 5.068-1.339z"/></svg>
+                            </a>` : ''}
+                        </div>
+                    </td>
+                    <td class="px-3 py-3 align-top text-xs">
+                        <div class="flex items-start">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-gray-400 mt-1 mr-2 flex-shrink-0"></i>
+                            <span class="break-words">${prop.direccion}</span>
+                            <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(prop.direccion)}&dir_action=navigate" target="_blank" class="ml-2 text-blue-500 hover:text-blue-600 flex-shrink-0" title="VER RUTA DESDE MI UBICACIÓN">
+                                <i data-lucide="map" class="w-4 h-4"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function renderCards(propiedades) {
+            if (propiedades.length === 0) { cardsContainer.innerHTML = ''; return; }
+            
+            const sectorColorMap = {
+                'OFICINAS': 'bg-blue-100 text-blue-800', 'COMERCIAL': 'bg-green-100 text-green-800',
+                'INDUSTRIAL': 'bg-yellow-100 text-yellow-800', 'EDUCATIVO': 'bg-purple-100 text-purple-800',
+                'ESTACIONAMIENTO': 'bg-gray-100 text-gray-800', 'STAND ALONE': 'bg-indigo-100 text-indigo-800',
+                'MIXTO': 'bg-pink-100 text-pink-800', 'default': 'bg-gray-100 text-gray-800'
+            };
+
+            cardsContainer.innerHTML = propiedades.map(prop => {
+                const sectorClass = sectorColorMap[prop.sector] || sectorColorMap.default;
+                const companiaColor = companiaColorMap[prop.compania] || companiaColorMap.default;
+                return `
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-200 w-full transition hover:shadow-md animate-fade-in">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="pr-3">
+                            <h3 class="text-lg font-bold text-gray-800 leading-tight">${prop.inmueble.toUpperCase()} #${prop.noInmueble.toUpperCase()}</h3>
+                            <p class="text-xs font-medium text-gray-500 mt-1">${prop.proyecto} / ${prop.localizacion}</p>
+                        </div>
+                        <span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${sectorClass} text-center flex-shrink-0">
+                            ${prop.sector}
+                        </span>
+                    </div>
+                    
+                    <div class="space-y-3 text-sm mt-4">
+                        <!-- Info Inmueble -->
+                        <div class="flex items-center">
+                            <i data-lucide="home" class="w-4 h-4 mr-3 text-gray-400 flex-shrink-0"></i>
+                            <span class="px-2 py-0.5 text-[10px] font-bold tracking-wide rounded-full ${companiaColor}">${prop.compania}</span>
+                        </div>
+                        <!-- Dirección -->
+                        <div class="flex items-start">
+                            <i data-lucide="map-pin" class="w-4 h-4 mr-3 text-gray-400 flex-shrink-0 mt-0.5"></i>
+                            <span class="flex-grow text-gray-600 leading-snug">${prop.direccion}</span>
+                            <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(prop.direccion)}&dir_action=navigate" target="_blank" class="ml-2 bg-blue-50 p-2 rounded-lg text-blue-600 hover:bg-blue-100 flex-shrink-0" title="VER RUTA DESDE MI UBICACIÓN">
+                                <i data-lucide="map" class="w-4 h-4"></i>
+                            </a>
+                        </div>
+                        
+                        <!-- Administrador -->
+                        <div class="border-t border-gray-100 pt-3 mt-4">
+                            <div class="flex items-center justify-between">
+                                <p class="text-[11px] font-bold text-gray-400 tracking-wider">ADMINISTRADOR</p>
+                                <button onclick="shareContact('${prop.administrador}', 'ADMINISTRADOR', '${prop.telefono}', '${prop.correo}', '${prop.inmueble}', '${prop.proyecto}')" class="text-blue-500 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 p-1.5 rounded flex items-center print:hidden transition-colors" title="COMPARTIR CONTACTO">
+                                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <p class="text-gray-800 font-semibold text-base mt-1">${prop.administrador}</p>
+                            <div class="flex items-center mt-2">
+                                <i data-lucide="mail" class="w-3.5 h-3.5 mr-2 text-gray-400"></i>
+                                <a href="mailto:${prop.correo}" class="text-blue-600 hover:underline break-word text-xs">${prop.correo.replace('@', '@<wbr>')}</a>
+                            </div>
+                            <div class="flex items-center mt-1.5">
+                                <i data-lucide="phone" class="w-3.5 h-3.5 mr-2 text-gray-400"></i>
+                                <a href="tel:${prop.telefono}" class="text-blue-600 hover:underline text-xs">${prop.telefono}</a>
+                                ${prop.telefono !== 'PENDIENTE' ? `<a href="https://wa.me/${formatWhatsAppNumber(prop.telefono)}" target="_blank" class="ml-auto bg-green-50 p-1.5 rounded-lg">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-green-600" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.487 5.235 3.487 8.413 0 6.557-5.338 11.892-11.894 11.892-1.99 0-3.903-.52-5.687-1.475L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.886-.001 2.267.655 4.398 1.803 6.12l-1.34 4.894 5.068-1.339z"/></svg>
+                                </a>` : ''}
+                            </div>
+                        </div>
+
+                        <!-- Gerente de Portafolio -->
+                        <div class="border-t border-gray-100 pt-3 mt-3">
+                            <div class="flex items-center justify-between">
+                                <p class="text-[11px] font-bold text-gray-400 tracking-wider">GERENTE DE PORTAFOLIO</p>
+                                <button onclick="shareContact('${prop.gerentePortafolio}', 'GERENTE DE PORTAFOLIO', '${prop.telefonoGerente}', '${prop.correoGerente}', '${prop.inmueble}', '${prop.proyecto}')" class="text-blue-500 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 p-1.5 rounded flex items-center print:hidden transition-colors" title="COMPARTIR CONTACTO">
+                                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <p class="text-gray-800 font-semibold text-base mt-1">${prop.gerentePortafolio}</p>
+                            <div class="flex items-center mt-2">
+                                <i data-lucide="mail" class="w-3.5 h-3.5 mr-2 text-gray-400"></i>
+                                <a href="mailto:${prop.correoGerente}" class="text-blue-600 hover:underline break-word text-xs">${prop.correoGerente.replace('@', '@<wbr>')}</a>
+                            </div>
+                            <div class="flex items-center mt-1.5">
+                                <i data-lucide="phone" class="w-3.5 h-3.5 mr-2 text-gray-400"></i>
+                                <a href="tel:${prop.telefonoGerente}" class="text-blue-600 hover:underline text-xs">${prop.telefonoGerente}</a>
+                                ${prop.telefonoGerente !== 'PENDIENTE' ? `<a href="https://wa.me/${formatWhatsAppNumber(prop.telefonoGerente)}" target="_blank" class="ml-auto bg-green-50 p-1.5 rounded-lg">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-green-600" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.487 5.235 3.487 8.413 0 6.557-5.338 11.892-11.894 11.892-1.99 0-3.903-.52-5.687-1.475L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.886-.001 2.267.655 4.398 1.803 6.12l-1.34 4.894 5.068-1.339z"/></svg>
+                                </a>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+        
+        // --- Eventos e Inicialización ---
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. Manejo de apertura y cierre de paneles desplegables
+            document.addEventListener('click', (e) => {
+                const btn = e.target.closest('.dropdown-btn');
+                if (btn) {
+                    e.stopPropagation();
+                    const container = btn.closest('.dropdown-container');
+                    const panel = container.querySelector('.dropdown-panel');
+                    
+                    // Cerrar los demás
+                    document.querySelectorAll('.dropdown-panel').forEach(p => {
+                        if (p !== panel) p.classList.add('hidden');
+                    });
+                    panel.classList.toggle('hidden');
+                    return;
+                }
+                
+                if (!e.target.closest('.dropdown-container')) {
+                    document.querySelectorAll('.dropdown-panel').forEach(p => p.classList.add('hidden'));
+                }
+            });
+
+            // 2. Control maestro de los Checkboxes (Cambios de estado robustos)
+            document.addEventListener('change', (e) => {
+                const panel = e.target.closest('.dropdown-panel');
+                if (!panel) return;
+
+                const selectAllCb = panel.querySelector('.select-all-cb');
+                if(!selectAllCb) return;
+
+                const cbs = Array.from(panel.querySelectorAll('.filter-checkbox'));
+
+                if (e.target === selectAllCb) {
+                    if (selectAllCb.checked) {
+                        cbs.forEach(cb => cb.checked = false); // Limpiar individuales si marco "TODOS"
+                    } else {
+                        selectAllCb.checked = true; // Forzar a no desmarcarse si no he tocado ningún otro
+                    }
+                } else if (e.target.classList.contains('filter-checkbox')) {
+                    const anyChecked = cbs.some(cb => cb.checked);
+                    if (anyChecked) {
+                        selectAllCb.checked = false; // Desmarcar "TODOS" si elegí uno individual
+                    } else {
+                        selectAllCb.checked = true; // Si desmarco el último, regresa a "TODOS" automáticamente
+                    }
+                }
+                
+                renderPropiedades();
+            });
+
+            // Búsqueda por texto (con pequeño retraso para no saturar al teclear)
+            searchInput.addEventListener('input', debounce(renderPropiedades, 300));
+
+            // Encendido inicial
+            populateFilters();
+            renderPropiedades();
+
+            // Ocultar Pantalla de Carga después de un breve momento para lucir el logo
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                if(splash) {
+                    splash.classList.add('opacity-0');
+                    setTimeout(() => {
+                        splash.style.display = 'none';
+                    }, 700); // Esperar a que termine la transición de opacidad
+                }
+            }, 1200); // 1.2 segundos de visualización inicial
+        });
+    </script>
+
+</body>
+</html>
